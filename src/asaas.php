@@ -12,8 +12,12 @@ final class PagadorIncompletoException extends RuntimeException
 
 function asaas_config(): array
 {
-    $config = require dirname(__DIR__) . '/config/asaas.php';
-    if (!is_array($config) || !is_string($config['api_key'] ?? null) || !str_starts_with($config['api_key'], '$aact_')) {
+    $config = [
+        'api_key' => env('ASAAS_API_KEY', ''),
+        'base_url' => env('ASAAS_BASE_URL', ''),
+        'webhook_token' => env('ASAAS_WEBHOOK_TOKEN', ''),
+    ];
+    if (!str_starts_with($config['api_key'], '$aact_') || $config['base_url'] === '') {
         throw new ValidacaoException('A chave do Asaas não está configurada.');
     }
     return $config;

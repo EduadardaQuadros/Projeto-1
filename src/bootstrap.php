@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
-date_default_timezone_set('America/Sao_Paulo');
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
-session_name('VOLEI_SESSID');
+require __DIR__ . '/env.php';
+
+date_default_timezone_set(env('APP_TIMEZONE', 'America/Sao_Paulo'));
+ini_set('display_errors', env('APP_DISPLAY_ERRORS', '0') === '1' ? '1' : '0');
+
+session_name(env('SESSION_NAME', 'VOLEI_SESSID'));
 session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',

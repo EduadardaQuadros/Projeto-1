@@ -42,25 +42,24 @@ function db(): PDO
     if ($pdo instanceof PDO) {
         return $pdo;
     }
-    $c = require dirname(__DIR__) . '/config/database.php';
     $dsn = sprintf(
         'mysql:host=%s;port=%d;dbname=%s;charset=%s',
-        $c['host'],
-        $c['port'],
-        $c['name'],
-        $c['charset']
+        env('DB_HOST'),
+        (int) env('DB_PORT', '3306'),
+        env('DB_NAME'),
+        env('DB_CHARSET', 'utf8mb4')
     );
     try {
-        $pdo = new PDO($dsn, $c['user'], $c['pass'], [
+        $pdo = new PDO($dsn, env('DB_USER'), env('DB_PASS', ''), [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
-        $pdo->exec("SET time_zone = '-03:00'");
+        $pdo->exec('SET time_zone = ' . $pdo->quote(env('DB_TIMEZONE', '-03:00')));
     } catch (PDOException $e) {
         error_log($e->getMessage());
         http_response_code(500);
-        exit('Não foi possível conectar ao banco volei. Importe database/schema.sql no MariaDB.');
+        exit('Não foi possível conectar ao banco. Confira o arquivo .env.');
     }
     return $pdo;
 }
@@ -228,7 +227,7 @@ function render(string $view, array $data = [], bool $publico = false): void
     $data['publico'] = $publico;
     $data['usuario'] ??= Auth::usuario();
     $data['flash'] ??= pull_flash();
-    $data['titulo'] ??= 'Escola de Vôlei';
+    $data['titulo'] ??= nome_app();
     extract($data, EXTR_SKIP);
     ob_start();
     require dirname(__DIR__) . '/views/' . $view . '.php';

@@ -1,7 +1,7 @@
 <div class="cartao-login">
     <div class="marca-login">
         <span class="bola" aria-hidden="true"></span>
-        <h1>Escola de Vôlei</h1>
+        <h1><?= e(nome_app()) ?></h1>
         <p>Turmas, horários e matrículas</p>
     </div>
     <?php if (!empty($erro)): ?>

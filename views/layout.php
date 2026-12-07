@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#12355b">
-    <title><?= e($titulo) ?> · Escola de Vôlei</title>
+    <title><?= e($titulo) ?> · <?= e(nome_app()) ?></title>
     <link rel="stylesheet" href="<?= e(url('/assets/css/app.css')) ?>?v=<?= (int) @filemtime(__DIR__ . '/../assets/css/app.css') ?>">
 </head>
 <body class="<?= !empty($publico) ? 'publico' : 'app' ?>">
@@ -14,7 +14,7 @@
     </main>
 <?php else: ?>
     <header class="topo">
-        <a class="marca-topo" href="<?= e(url('/')) ?>">Escola de Vôlei</a>
+        <a class="marca-topo" href="<?= e(url('/')) ?>"><?= e(nome_app()) ?></a>
         <?php if (!empty($usuario)): ?>
             <div class="topo-acoes">
                 <p class="quem">
