@@ -18,11 +18,17 @@ final class Auth
             return null;
         }
         $usuario = q1(
-            'SELECT id, nome, email, papel, ativo FROM usuarios WHERE id = ?',
+            'SELECT id, nome, email, papel, ativo, dois_fatores, sessao_versao FROM usuarios WHERE id = ?',
             [(int) $id]
         );
         if ($usuario === null || !(int) $usuario['ativo']) {
-            unset($_SESSION['usuario_id']);
+            unset($_SESSION['usuario_id'], $_SESSION['sessao_versao']);
+            return null;
+        }
+        $versaoEsperada = (int) ($usuario['sessao_versao'] ?? 1);
+        $versaoSessao = (int) ($_SESSION['sessao_versao'] ?? 0);
+        if ($versaoSessao !== $versaoEsperada) {
+            unset($_SESSION['usuario_id'], $_SESSION['sessao_versao']);
             return null;
         }
         self::$usuario = $usuario;
@@ -32,9 +38,25 @@ final class Auth
     public static function entrar(array $usuario): void
     {
         session_regenerate_id(true);
-        $_SESSION = ['usuario_id' => (int) $usuario['id']];
+        $id = (int) $usuario['id'];
+        if (!isset($usuario['sessao_versao'])) {
+            $linha = q1('SELECT sessao_versao FROM usuarios WHERE id = ?', [$id]);
+            $usuario['sessao_versao'] = $linha['sessao_versao'] ?? 1;
+        }
+        $_SESSION = [
+            'usuario_id' => $id,
+            'sessao_versao' => (int) $usuario['sessao_versao'],
+        ];
         self::$resolvido = false;
         self::$usuario = null;
+    }
+
+    public static function sincronizar_versao(int $usuarioId): void
+    {
+        $linha = q1('SELECT sessao_versao FROM usuarios WHERE id = ?', [$usuarioId]);
+        if ($linha !== null) {
+            $_SESSION['sessao_versao'] = (int) $linha['sessao_versao'];
+        }
     }
 
     public static function sair(): void

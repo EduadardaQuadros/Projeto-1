@@ -6,11 +6,12 @@ $itensMenu = [
     ['/mensalidades/descontos', 'Descontos'],
     ['/mensalidades/mes', 'Mês'],
     ['/mensalidades/situacao', 'Situação'],
+    ['/mensalidades/asaas', 'Asaas'],
 ];
 ?>
-<div class="linha-acoes">
+<div class="linha-acoes mb-3">
     <?php foreach ($itensMenu as [$href, $rotulo]): ?>
         <?php $marcado = $href === '/mensalidades' ? $atualMenu === '/mensalidades' : str_starts_with($atualMenu, $href); ?>
-        <a class="btn btn-secundario btn-linha" href="<?= e(url($href)) ?>"<?= $marcado ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a>
+        <a class="btn btn-secundario btn-linha<?= $marcado ? ' active' : '' ?>" href="<?= e(url($href)) ?>"<?= $marcado ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a>
     <?php endforeach; ?>
 </div>

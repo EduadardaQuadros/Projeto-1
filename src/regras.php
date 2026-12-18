@@ -480,7 +480,10 @@ function desvincular_responsavel(int $alunoId, int $responsavelId): void
 function redefinir_senha(int $usuarioId): void
 {
     $hash = validar_nova_senha(true);
-    exec_sql('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [$hash, $usuarioId]);
+    exec_sql(
+        'UPDATE usuarios SET senha_hash = ?, sessao_versao = sessao_versao + 1 WHERE id = ?',
+        [$hash, $usuarioId]
+    );
 }
 
 function definir_ativo(int $usuarioId, int $ativo): void
@@ -495,6 +498,7 @@ function trocar_propria_senha(int $usuarioId): void
         throw new ValidacaoException('A senha atual não confere.');
     }
     redefinir_senha($usuarioId);
+    Auth::sincronizar_versao($usuarioId);
 }
 
 function perfil_aluno(int $usuarioId): ?array

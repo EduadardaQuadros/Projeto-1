@@ -36,6 +36,27 @@ final class ValidacaoException extends RuntimeException
 {
 }
 
+function pasta_log(): string
+{
+    $pasta = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'log';
+    if (!is_dir($pasta)) {
+        mkdir($pasta, 0755, true);
+    }
+    return $pasta;
+}
+
+function registrar_log(string $mensagem, string $nivel = 'erro'): void
+{
+    $linha = sprintf(
+        "[%s] [%s] %s\n",
+        date('Y-m-d H:i:s'),
+        strtoupper($nivel),
+        trim($mensagem)
+    );
+    $arquivo = pasta_log() . DIRECTORY_SEPARATOR . 'app-' . date('Y-m-d') . '.log';
+    @file_put_contents($arquivo, $linha, FILE_APPEND | LOCK_EX);
+}
+
 function db(): PDO
 {
     static $pdo = null;
@@ -58,7 +79,7 @@ function db(): PDO
         ]);
         $pdo->exec("SET time_zone = '-03:00'");
     } catch (PDOException $e) {
-        error_log($e->getMessage());
+        registrar_log($e->getMessage(), 'banco');
         http_response_code(500);
         exit('Não foi possível conectar ao banco volei. Importe database/schema.sql no MariaDB.');
     }
@@ -117,12 +138,145 @@ function novo_convite(): string
     return bin2hex(random_bytes(16));
 }
 
+function app_config(): array
+{
+    static $config = null;
+    if (is_array($config)) {
+        return $config;
+    }
+    $padrao = [
+        'base_url' => '',
+        'cookie_secure' => false,
+    ];
+    $arquivo = dirname(__DIR__) . '/config/app.php';
+    if (!is_file($arquivo)) {
+        $config = $padrao;
+        return $config;
+    }
+    $lido = require $arquivo;
+    $config = is_array($lido) ? array_merge($padrao, $lido) : $padrao;
+    return $config;
+}
+
+function pedido_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    if ((string) ($_SERVER['SERVER_PORT'] ?? '') === '443') {
+        return true;
+    }
+    $proto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    return $proto === 'https';
+}
+
+function cookie_secure_ativo(): bool
+{
+    $cfg = app_config();
+    if (!empty($cfg['cookie_secure'])) {
+        return true;
+    }
+    return pedido_https();
+}
+
+function ip_cliente(): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
+}
+
+function pasta_rate_limit(): string
+{
+    $pasta = pasta_log() . DIRECTORY_SEPARATOR . 'rate';
+    if (!is_dir($pasta)) {
+        mkdir($pasta, 0755, true);
+    }
+    return $pasta;
+}
+
+function rate_limit_chave(string $acao, string $extra = ''): string
+{
+    return hash('sha256', $acao . '|' . ip_cliente() . '|' . mb_strtolower(trim($extra)));
+}
+
+function rate_limit_estourou(string $acao, int $maxTentativas, int $janelaSegundos, string $extra = ''): bool
+{
+    $arquivo = pasta_rate_limit() . DIRECTORY_SEPARATOR . rate_limit_chave($acao, $extra) . '.json';
+    $agora = time();
+    $dados = ['inicio' => $agora, 'n' => 0];
+    if (is_file($arquivo)) {
+        $bruto = @file_get_contents($arquivo);
+        $lido = is_string($bruto) ? json_decode($bruto, true) : null;
+        if (is_array($lido) && isset($lido['inicio'], $lido['n'])) {
+            $dados = $lido;
+        }
+    }
+    if (($agora - (int) $dados['inicio']) > $janelaSegundos) {
+        return false;
+    }
+    return (int) $dados['n'] >= $maxTentativas;
+}
+
+function rate_limit_registrar(string $acao, int $janelaSegundos, string $extra = ''): void
+{
+    $arquivo = pasta_rate_limit() . DIRECTORY_SEPARATOR . rate_limit_chave($acao, $extra) . '.json';
+    $agora = time();
+    $dados = ['inicio' => $agora, 'n' => 0];
+    if (is_file($arquivo)) {
+        $bruto = @file_get_contents($arquivo);
+        $lido = is_string($bruto) ? json_decode($bruto, true) : null;
+        if (is_array($lido) && isset($lido['inicio'], $lido['n'])) {
+            $dados = $lido;
+        }
+    }
+    if (($agora - (int) $dados['inicio']) > $janelaSegundos) {
+        $dados = ['inicio' => $agora, 'n' => 0];
+    }
+    $dados['n'] = (int) $dados['n'] + 1;
+    @file_put_contents($arquivo, json_encode($dados), LOCK_EX);
+}
+
+function rate_limit_limpar(string $acao, string $extra = ''): void
+{
+    $arquivo = pasta_rate_limit() . DIRECTORY_SEPARATOR . rate_limit_chave($acao, $extra) . '.json';
+    if (is_file($arquivo)) {
+        @unlink($arquivo);
+    }
+}
+
+function exigir_rate_limit(string $acao, int $maxTentativas, int $janelaSegundos, string $extra = '', string $mensagem = 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'): void
+{
+    if (rate_limit_estourou($acao, $maxTentativas, $janelaSegundos, $extra)) {
+        throw new ValidacaoException($mensagem);
+    }
+}
+
 function url_absoluta(string $path = '/'): string
 {
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443';
-    $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
-    return ($https ? 'https' : 'http') . '://' . $host . url($path);
+    $cfg = app_config();
+    $base = rtrim(trim((string) ($cfg['base_url'] ?? '')), '/');
+    if ($base !== '') {
+        if (!preg_match('#^https?://[a-z0-9.-]+(?::\d+)?(/.*)?$#i', $base)) {
+            $base = '';
+        }
+    }
+    if ($base !== '') {
+        return $base . url($path);
+    }
+
+    $https = pedido_https();
+    $hostBruto = (string) ($_SERVER['HTTP_HOST'] ?? '127.0.0.1');
+    $host = preg_replace('/:\d+$/', '', $hostBruto) ?? '127.0.0.1';
+    $porta = '';
+    if (preg_match('/:(\d+)$/', $hostBruto, $m)) {
+        $porta = ':' . $m[1];
+    }
+    $locais = ['127.0.0.1', 'localhost', '::1'];
+    if (!in_array(mb_strtolower($host), $locais, true) && !filter_var($host, FILTER_VALIDATE_IP) && !preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/i', $host)) {
+        $host = '127.0.0.1';
+        $porta = '';
+    }
+    return ($https ? 'https' : 'http') . '://' . $host . $porta . url($path);
 }
 
 function caminho_convite(mixed $caminho): ?string

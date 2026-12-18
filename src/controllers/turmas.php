@@ -281,6 +281,8 @@ function convite_entrar(string $token): void
     }
     $usuario = Auth::usuario();
     try {
+        exigir_rate_limit('convite', 12, 3600, $token);
+        rate_limit_registrar('convite', 3600, $token);
         if (!(int) $turma['ativa']) {
             throw new ValidacaoException('Esta turma não está recebendo alunos.');
         }

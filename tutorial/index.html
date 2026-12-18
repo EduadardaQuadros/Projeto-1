@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial · Escola de Vôlei</title>
+<style>
+  :root {
+    --bg: #f4efe6;
+    --card: #fffdf9;
+    --text: #1b2430;
+    --muted: #5c6b7a;
+    --line: #e6dccb;
+    --primary: #e4572e;
+    --primary-dark: #c2410c;
+    --primary-light: #fff4ee;
+    --navy: #12355b;
+    --navy-dark: #0c243f;
+    --green: #166534;
+    --green-light: #e8f6ee;
+    --amber: #9a3412;
+    --amber-light: #ffedd5;
+    --red: #9f1239;
+    --red-light: #fde8ee;
+    --radius: 14px;
+    --sidebar: 280px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: var(--sidebar);
+    background: #fff;
+    border-right: 1px solid var(--line);
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+  }
+  .sidebar-brand {
+    padding: 22px 20px 18px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(135deg, var(--navy) 0%, #1a4a73 100%);
+    color: #fff;
+  }
+  .brand-row { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: rgba(255,255,255,0.18);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .brand-title { font-weight: 800; font-size: 15px; line-height: 1.2; }
+  .brand-sub { font-size: 11.5px; opacity: 0.88; margin-top: 2px; }
+  .brand-badge {
+    display: inline-block; margin-top: 10px;
+    font-size: 11px; font-weight: 700;
+    background: rgba(255,255,255,0.2);
+    padding: 2px 9px; border-radius: 999px;
+  }
+
+  .nav-group { padding: 14px 12px 6px; }
+  .nav-label {
+    font-size: 10.5px; font-weight: 800; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .08em;
+    padding: 0 10px; margin-bottom: 6px;
+  }
+  .nav-link {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; color: #334155;
+    text-decoration: none; transition: all .15s;
+    margin-bottom: 2px;
+  }
+  .nav-link:hover { background: #f7f2ea; color: var(--primary); }
+  .nav-link.active { background: var(--primary-light); color: var(--primary); font-weight: 700; }
+  .step-pill {
+    width: 22px; height: 22px; border-radius: 7px;
+    background: #e6dccb; color: #5c6b7a;
+    font-size: 11px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .nav-link.active .step-pill { background: var(--primary); color: #fff; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .btn-print {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--navy);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-print:hover { background: var(--navy-dark); }
+
+  .main {
+    margin-left: var(--sidebar);
+    flex: 1;
+    padding: 36px 48px 72px;
+    max-width: 1080px;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #1a4a73 60%, var(--primary) 140%);
+    color: #fff;
+    border-radius: 18px;
+    padding: 34px 36px;
+    margin-bottom: 34px;
+    box-shadow: 0 10px 28px rgba(18, 53, 91, 0.18);
+  }
+  .hero-kicker {
+    display: inline-block;
+    background: rgba(255,255,255,0.18);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    margin-bottom: 12px;
+  }
+  .hero h1 { font-size: 28px; font-weight: 800; margin-bottom: 10px; line-height: 1.25; }
+  .hero p { font-size: 15px; opacity: 0.95; max-width: 740px; }
+
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 38px;
+  }
+  .flow-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 14px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(18,53,91,0.03);
+  }
+  .flow-num {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    font-weight: 800; font-size: 13px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+  }
+  .flow-title { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .flow-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 28px 30px;
+    margin-bottom: 30px;
+    scroll-margin-top: 24px;
+    box-shadow: 0 2px 10px rgba(18,53,91,0.03);
+  }
+  .section-head {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 16px; margin-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .section-badge {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--primary-light); color: var(--primary);
+    font-size: 18px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .section-title { font-size: 20px; font-weight: 800; color: var(--text); }
+  .section-sub { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+
+  h3 { font-size: 15px; font-weight: 800; color: #0f172a; margin: 20px 0 10px; }
+  p { margin-bottom: 12px; font-size: 14px; color: #334155; }
+
+  .steps { list-style: none; counter-reset: st; margin: 14px 0 18px; }
+  .steps li {
+    counter-increment: st;
+    position: relative;
+    padding-left: 38px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: #334155;
+  }
+  .steps li::before {
+    content: counter(st);
+    position: absolute; left: 0; top: 1px;
+    width: 24px; height: 24px; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    font-size: 12px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .figure {
+    margin: 20px 0 22px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f8fafc;
+    box-shadow: 0 4px 14px rgba(18,53,91,0.06);
+  }
+  .figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: zoom-in;
+  }
+  .figure-caption {
+    padding: 10px 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+    background: #ffffff;
+    border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .zoom-hint { font-size: 11px; color: var(--primary); font-weight: 700; white-space: nowrap; }
+
+  .callout {
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 16px 0;
+    font-size: 13.5px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .callout-icon { font-size: 18px; line-height: 1.2; flex-shrink: 0; }
+  .callout.tip { background: #e8eef5; border: 1px solid #c5d4e4; color: var(--navy); }
+  .callout.ok { background: var(--green-light); border: 1px solid #bbf7d0; color: #14532d; }
+  .callout.warn { background: var(--amber-light); border: 1px solid #fde68a; color: #92400e; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    margin: 14px 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th {
+    text-align: left;
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 12px;
+    font-weight: 700;
+  }
+  td {
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+    color: #334155;
+  }
+  tr:nth-child(even) td { background: #faf7f2; }
+
+  .acesso {
+    font-family: Consolas, "Courier New", monospace;
+    background: var(--primary-light);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+
+  .types-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0 18px;
+  }
+  .type-pill {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border: 1px solid #f3c5b4;
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .lightbox {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.86);
+    z-index: 999;
+    align-items: center; justify-content: center;
+    padding: 24px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 96%; max-height: 92vh;
+    border-radius: 10px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    background: #fff;
+  }
+
+  @media (max-width: 960px) {
+    .sidebar { position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--line); }
+    .app { flex-direction: column; }
+    .main { margin-left: 0; padding: 24px 18px 48px; }
+    .flow-grid { grid-template-columns: repeat(2, 1fr); }
+    .types-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media print {
+    .sidebar, .zoom-hint, .lightbox { display: none !important; }
+    .main { margin-left: 0; padding: 0; max-width: 100%; }
+    .section { break-inside: avoid; box-shadow: none; border: 1px solid #cbd5e1; }
+    .hero, .flow-num, .steps li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-row">
+        <div class="brand-icon">🏐</div>
+        <div>
+          <div class="brand-title">Escola de Vôlei</div>
+          <div class="brand-sub">Manual do usuário e da equipe</div>
+        </div>
+      </div>
+      <span class="brand-badge">Tutorial completo</span>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Guia passo a passo</div>
+      <a href="#visao-geral" class="nav-link active"><span class="step-pill">★</span> Visão geral</a>
+      <a href="#passo-1" class="nav-link"><span class="step-pill">1</span> Entrar e recuperar senha</a>
+      <a href="#passo-2" class="nav-link"><span class="step-pill">2</span> Painel da equipe</a>
+      <a href="#passo-3" class="nav-link"><span class="step-pill">3</span> Cadastros</a>
+      <a href="#passo-4" class="nav-link"><span class="step-pill">4</span> Turmas e convite</a>
+      <a href="#passo-5" class="nav-link"><span class="step-pill">5</span> Mensalidades</a>
+      <a href="#passo-6" class="nav-link"><span class="step-pill">6</span> Asaas e pagamentos</a>
+      <a href="#passo-7" class="nav-link"><span class="step-pill">7</span> Segurança e 2FA</a>
+      <a href="#papeis" class="nav-link"><span class="step-pill">?</span> Quem vê o quê</a>
+    </div>
+
+    <div class="sidebar-footer">
+      <button type="button" class="btn-print" onclick="window.print()">🖨 Imprimir / Salvar em PDF</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="hero" id="visao-geral">
+      <span class="hero-kicker">MANUAL DO SISTEMA</span>
+      <h1>Como usar a Escola de Vôlei</h1>
+      <p>Aprenda a entrar no sistema, cadastrar responsáveis, professores, alunos e turmas, configurar mensalidades e pagamentos, e ativar a verificação em dois fatores. Inclui o que cada tipo de usuário vê.</p>
+    </header>
+
+    <div class="flow-grid">
+      <div class="flow-card">
+        <div class="flow-num">1</div>
+        <div class="flow-title">Entrar</div>
+        <div class="flow-desc">Login, recuperar senha e código por e-mail</div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-num">2</div>
+        <div class="flow-title">Cadastrar</div>
+        <div class="flow-desc">Responsáveis, professores, alunos e turmas</div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-num">3</div>
+        <div class="flow-title">Cobrar</div>
+        <div class="flow-desc">Planos, mensalidades e Asaas</div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-num">4</div>
+        <div class="flow-title">Proteger</div>
+        <div class="flow-desc">Trocar senha e ativar dois fatores</div>
+      </div>
+    </div>
+
+    <section class="section" id="acesso-inicial">
+      <div class="section-head">
+        <div class="section-badge">i</div>
+        <div>
+          <div class="section-title">Acesso inicial</div>
+          <div class="section-sub">Apache e MySQL do XAMPP precisam estar ligados</div>
+        </div>
+      </div>
+      <p>Abra o sistema em <strong>http://127.0.0.1/Projeto%201/</strong>.</p>
+      <p>Use o e-mail e a senha da conta criada pela equipe. Não há credencial padrão na tela de login.</p>
+      <div class="callout tip">
+        <span class="callout-icon">ℹ</span>
+        <div>Esqueceu a senha? Use <strong>Esqueci minha senha</strong> na tela de entrar. Em <strong>Segurança</strong> você também troca a senha e pode ativar dois fatores.</div>
+      </div>
+    </section>
+
+    <!-- PASSO 1 -->
+    <section class="section" id="passo-1">
+      <div class="section-head">
+        <div class="section-badge">1</div>
+        <div>
+          <div class="section-title">Entrar e recuperar senha</div>
+          <div class="section-sub">Login com e-mail e senha, ou link de recuperação</div>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li>Na tela de entrada, informe o <strong>e-mail</strong> e a <strong>senha</strong>.</li>
+        <li>Campos com <strong>*</strong> laranja são obrigatórios.</li>
+        <li>Clique em <strong>Entrar</strong>.</li>
+        <li>Se a conta tiver dois fatores ativos, o sistema pede um código de 6 dígitos enviado por e-mail.</li>
+        <li>Esqueceu a senha? Clique em <strong>Esqueci minha senha</strong>.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/01_login.png" alt="Tela de login da Escola de Vôlei" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 1 — Tela de login com e-mail, senha e link “Esqueci minha senha”.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+
+      <h3>Recuperar senha</h3>
+      <ol class="steps">
+        <li>Informe o e-mail da conta e clique em <strong>Enviar link</strong>.</li>
+        <li>Abra o e-mail (ou, em teste local, o arquivo <code>log/emails-AAAA-MM-DD.log</code>).</li>
+        <li>Abra o link (válido por 1 hora) e defina a nova senha.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/09_recuperar.png" alt="Tela de recuperação de senha" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 2 — Pedido de recuperação de senha por e-mail.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <span class="callout-icon">ℹ</span>
+        <div>A mensagem é sempre a mesma, mesmo se o e-mail não existir. Isso evita revelar quais contas estão cadastradas.</div>
+      </div>
+    </section>
+
+    <!-- PASSO 2 -->
+    <section class="section" id="passo-2">
+      <div class="section-head">
+        <div class="section-badge">2</div>
+        <div>
+          <div class="section-title">Painel da equipe (administrador)</div>
+          <div class="section-sub">Resumo do que precisa de atenção</div>
+        </div>
+      </div>
+
+      <p>Depois de entrar como <strong>Equipe</strong>, a tela inicial mostra cartões com totais e atalhos.</p>
+      <ol class="steps">
+        <li>Use o menu inferior para ir a <strong>Turmas</strong>, <strong>Alunos</strong>, <strong>Professores</strong>, <strong>Responsáveis</strong> ou <strong>Mensalidades</strong>.</li>
+        <li>No topo, <strong>Segurança</strong> troca senha e ativa dois fatores; <strong>Sair</strong> encerra a sessão.</li>
+        <li><strong>Configurar Asaas</strong> leva à integração de pagamento.</li>
+        <li><strong>Situação dos pagamentos</strong> mostra quem pagou e quem não pagou.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/02_painel.png" alt="Painel da equipe" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 3 — Painel inicial da equipe com atalhos e totais.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASSO 3 -->
+    <section class="section" id="passo-3">
+      <div class="section-head">
+        <div class="section-badge">3</div>
+        <div>
+          <div class="section-title">Cadastros básicos</div>
+          <div class="section-sub">Ordem recomendada: responsável → professor → aluno</div>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-icon">⚠</span>
+        <div>Cadastre o <strong>responsável antes</strong> de um aluno menor de 18 anos. Sem responsável, o sistema recusa o cadastro do menor.</div>
+      </div>
+
+      <h3>Responsável</h3>
+      <ol class="steps">
+        <li>Abra <strong>Responsáveis</strong> → <strong>Novo responsável</strong>.</li>
+        <li>Nome, e-mail e senha inicial são obrigatórios. O e-mail é o login.</li>
+        <li>Telefone e CPF são opcionais (CPF, se informado, precisa ser válido e único).</li>
+        <li>Na ficha, vincule alunos, redefina senha ou desative o acesso.</li>
+      </ol>
+
+      <h3>Professor</h3>
+      <ol class="steps">
+        <li>Abra <strong>Professores</strong> → <strong>Novo professor</strong>.</li>
+        <li>Mesmas regras de e-mail, senha e CPF.</li>
+        <li>Vincule o professor às turmas na ficha dele ou na ficha da turma.</li>
+      </ol>
+
+      <h3>Aluno</h3>
+      <ol class="steps">
+        <li>Abra <strong>Alunos</strong> → <strong>Novo aluno</strong>.</li>
+        <li>Informe nome, data de nascimento, e-mail e senha inicial.</li>
+        <li>Se for menor de 18 anos, escolha o responsável e o parentesco antes de salvar.</li>
+        <li>Aluno adulto não recebe responsável; se outro adulto for pagar, vincule um <strong>familiar</strong>.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/04_alunos.png" alt="Lista de alunos" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 4 — Lista de alunos com botão “Novo aluno”.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+
+      <div class="callout ok">
+        <span class="callout-icon">✅</span>
+        <div>Não dá para remover o último responsável de um menor, nem mudar a data de nascimento para menos de 18 anos sem responsável vinculado.</div>
+      </div>
+    </section>
+
+    <!-- PASSO 4 -->
+    <section class="section" id="passo-4">
+      <div class="section-head">
+        <div class="section-badge">4</div>
+        <div>
+          <div class="section-title">Turmas, horários e convite</div>
+          <div class="section-sub">Criar turma, horários, professores e link para o aluno</div>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li>Abra <strong>Turmas</strong> → <strong>Nova turma</strong>. Preencha nome e nível. Local e capacidade são opcionais.</li>
+        <li>Deixe <strong>Turma ativa</strong> marcada para ela aparecer para alunos e professores.</li>
+        <li>Na ficha da turma, cadastre <strong>horários</strong> (dia, início e fim). O fim precisa ser depois do início.</li>
+        <li>Em <strong>Professores</strong>, vincule quem dá aula nesta turma.</li>
+        <li>Em <strong>Alunos matriculados</strong>, escolha o aluno e a data de início, ou use o <strong>link de convite</strong>.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/03_turmas.png" alt="Lista de turmas" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 5 — Lista de turmas da escola.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+
+      <h3>Link para o aluno</h3>
+      <ol class="steps">
+        <li>Na ficha da turma, copie o endereço em <strong>Link para o aluno</strong>.</li>
+        <li>Envie o link. Quem abrir cria a conta e já entra na turma.</li>
+        <li>Menor de 18 anos preenche também os dados do responsável no mesmo formulário.</li>
+        <li><strong>Gerar novo link</strong> invalida o endereço anterior.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/08_turma_ficha.png" alt="Ficha da turma com link de convite" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 6 — Ficha da turma com link de convite, horários e matrículas.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <span class="callout-icon">ℹ</span>
+        <div>Turma inativa ou lotada não aceita novas entradas pelo link. O mesmo aluno não pode ter duas matrículas ativas na mesma turma.</div>
+      </div>
+    </section>
+
+    <!-- PASSO 5 -->
+    <section class="section" id="passo-5">
+      <div class="section-head">
+        <div class="section-badge">5</div>
+        <div>
+          <div class="section-title">Mensalidades</div>
+          <div class="section-sub">Planos, descontos, contas e geração do mês</div>
+        </div>
+      </div>
+
+      <p>No menu, abra <strong>Mensalidades</strong>. Use as abas:</p>
+      <div class="types-grid">
+        <div class="type-pill">Contas</div>
+        <div class="type-pill">Planos</div>
+        <div class="type-pill">Descontos</div>
+        <div class="type-pill">Mês</div>
+        <div class="type-pill">Situação</div>
+        <div class="type-pill">Asaas</div>
+      </div>
+
+      <ol class="steps">
+        <li>Em <strong>Planos</strong>, cadastre valores e treinos por semana (e desconto inicial, se houver).</li>
+        <li>Em <strong>Descontos</strong>, ajuste as faixas de família (2, 3, 4+ atletas).</li>
+        <li>Em <strong>Contas</strong>, cada atleta precisa de um plano e de um adulto que paga.</li>
+        <li>Para criança, quem paga só pode ser um responsável já vinculado.</li>
+        <li>Em <strong>Mês</strong>, gere as cobranças do mês e acompanhe o status.</li>
+        <li>Em <strong>Situação</strong>, veja quem pagou e quem ainda está em aberto.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/05_mensalidades.png" alt="Tela de mensalidades" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 7 — Mensalidades: contas, atletas sem plano e totais.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <span class="callout-icon">ℹ</span>
+        <div>O desconto de família sai automaticamente pela quantidade de atletas ativos na mesma conta. Dá para somar um desconto extra na conta.</div>
+      </div>
+    </section>
+
+    <!-- PASSO 6 -->
+    <section class="section" id="passo-6">
+      <div class="section-head">
+        <div class="section-badge">6</div>
+        <div>
+          <div class="section-title">Asaas e pagamentos</div>
+          <div class="section-sub">Configuração da equipe e área de pagamento do aluno/responsável</div>
+        </div>
+      </div>
+
+      <h3>Configurar Asaas (equipe)</h3>
+      <ol class="steps">
+        <li>Abra <strong>Mensalidades → Asaas</strong> (ou o botão <strong>Configurar Asaas</strong> no painel).</li>
+        <li>Cole a <strong>chave da API</strong> (começa com <code>$aact_</code>).</li>
+        <li>Escolha o ambiente: <strong>Sandbox</strong> (testes) ou <strong>Produção</strong>.</li>
+        <li>Defina um <strong>token do webhook</strong> e cadastre o mesmo token no painel do Asaas, usando a URL mostrada na tela.</li>
+        <li>Clique em <strong>Salvar configuração</strong>.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/07_asaas.png" alt="Configuração do Asaas" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 8 — Tela de configuração do Asaas.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+
+      <h3>Pagar (aluno ou responsável)</h3>
+      <ol class="steps">
+        <li>No menu, abra <strong>Pagamentos</strong>.</li>
+        <li>Escolha até qual mês deseja pagar (sempre em ordem a partir do primeiro em aberto).</li>
+        <li>Confirme. O sistema abre a página do Asaas (Pix ou cartão).</li>
+        <li>A mensalidade só fica paga quando o Asaas confirma (webhook ou sincronização).</li>
+      </ol>
+
+      <div class="callout warn">
+        <span class="callout-icon">⚠</span>
+        <div>Sem a chave do Asaas configurada, a área de pagamentos não consegue gerar cobrança.</div>
+      </div>
+    </section>
+
+    <!-- PASSO 7 -->
+    <section class="section" id="passo-7">
+      <div class="section-head">
+        <div class="section-badge">7</div>
+        <div>
+          <div class="section-title">Segurança e verificação em dois fatores</div>
+          <div class="section-sub">Trocar senha, ativar ou desativar 2FA (opcional)</div>
+        </div>
+      </div>
+
+      <p>Qualquer usuário logado abre <strong>Segurança</strong> (equipe no topo; aluno, responsável e professor no menu inferior).</p>
+
+      <h3>Trocar senha</h3>
+      <ol class="steps">
+        <li>Informe a senha atual, a nova senha e a confirmação.</li>
+        <li>Clique em <strong>Salvar senha</strong>.</li>
+      </ol>
+
+      <h3>Ativar dois fatores (desativado por padrão)</h3>
+      <ol class="steps">
+        <li>Em <strong>Verificação em dois fatores</strong>, informe a senha atual.</li>
+        <li>Clique em <strong>Ativar dois fatores</strong>.</li>
+        <li>Digite o código de 6 dígitos enviado ao e-mail da conta.</li>
+        <li>Nos próximos logins, depois da senha o sistema pedirá esse código.</li>
+      </ol>
+
+      <h3>Desativar dois fatores</h3>
+      <ol class="steps">
+        <li>Informe a senha atual e confirme com o código do e-mail.</li>
+        <li>O login volta a ser só e-mail e senha.</li>
+      </ol>
+
+      <div class="figure">
+        <img src="img/06_seguranca.png" alt="Tela de segurança com 2FA" onclick="abrirZoom(this)">
+        <div class="figure-caption">
+          <span>Figura 9 — Tela Segurança: trocar senha e ativar dois fatores.</span>
+          <span class="zoom-hint">🔍 Clique para ampliar</span>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <span class="callout-icon">ℹ</span>
+        <div>Códigos 2FA e links de recuperação vão só para o e-mail da conta — não são gravados em <code>log/</code>.</div>
+      </div>
+    </section>
+
+    <!-- PAPÉIS -->
+    <section class="section" id="papeis">
+      <div class="section-head">
+        <div class="section-badge">?</div>
+        <div>
+          <div class="section-title">Quem vê o quê</div>
+          <div class="section-sub">Permissões por tipo de usuário</div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Papel</th><th>O que faz / vê</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Equipe</strong></td>
+            <td>Cadastra tudo, redefine senhas, configura mensalidades e Asaas, vê situação dos pagamentos.</td>
+          </tr>
+          <tr>
+            <td><strong>Responsável</strong></td>
+            <td>Vê os próprios filhos, turmas, professores e horários. Paga mensalidades em <strong>Pagamentos</strong>.</td>
+          </tr>
+          <tr>
+            <td><strong>Professor</strong></td>
+            <td>Vê só as turmas em que está vinculado, com horários e nomes dos alunos. Não edita cadastro.</td>
+          </tr>
+          <tr>
+            <td><strong>Aluno</strong></td>
+            <td>Vê as próprias turmas, horários e professores (sem lista de colegas). Pode pagar a própria mensalidade quando for o pagador.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout ok">
+        <span class="callout-icon">✅</span>
+        <div>Se alguém tentar abrir pelo endereço um registro que não é dele, o sistema recusa o acesso.</div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="fecharZoom()">
+  <img id="lightboxImg" src="" alt="Visualização ampliada">
+</div>
+
+<script>
+  function abrirZoom(img) {
+    document.getElementById('lightboxImg').src = img.src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function fecharZoom() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') fecharZoom();
+  });
+
+  var links = document.querySelectorAll('.nav-link');
+  var sections = [];
+  links.forEach(function (l) {
+    var id = l.getAttribute('href');
+    if (id && id.charAt(0) === '#') {
+      var el = document.querySelector(id);
+      if (el) sections.push({ link: l, el: el });
+    }
+  });
+  window.addEventListener('scroll', function () {
+    var pos = window.scrollY + 120;
+    var current = sections[0];
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].el.offsetTop <= pos) current = sections[i];
+    }
+    links.forEach(function (l) { l.classList.remove('active'); });
+    if (current) current.link.classList.add('active');
+  });
+</script>
+</body>
+</html>

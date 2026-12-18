@@ -10,10 +10,89 @@ final class PagadorIncompletoException extends RuntimeException
     }
 }
 
+function arquivo_config_asaas(): string
+{
+    return dirname(__DIR__) . '/config/asaas.php';
+}
+
+function ler_config_asaas(): array
+{
+    $padrao = [
+        'api_key' => '',
+        'base_url' => 'https://api-sandbox.asaas.com/v3',
+        'webhook_token' => '',
+    ];
+    $arquivo = arquivo_config_asaas();
+    if (!is_file($arquivo)) {
+        return $padrao;
+    }
+    $config = require $arquivo;
+    if (!is_array($config)) {
+        return $padrao;
+    }
+    return [
+        'api_key' => is_string($config['api_key'] ?? null) ? $config['api_key'] : '',
+        'base_url' => is_string($config['base_url'] ?? null) && $config['base_url'] !== ''
+            ? rtrim($config['base_url'], '/')
+            : $padrao['base_url'],
+        'webhook_token' => is_string($config['webhook_token'] ?? null) ? $config['webhook_token'] : '',
+    ];
+}
+
+function asaas_configurado(): bool
+{
+    $chave = ler_config_asaas()['api_key'];
+    return $chave !== '' && str_starts_with($chave, '$aact_');
+}
+
+function mascarar_chave_asaas(string $chave): string
+{
+    $tamanho = strlen($chave);
+    if ($tamanho <= 12) {
+        return $chave === '' ? '' : str_repeat('•', $tamanho);
+    }
+    return substr($chave, 0, 8) . str_repeat('•', $tamanho - 12) . substr($chave, -4);
+}
+
+function salvar_config_asaas(string $apiKey, string $baseUrl, string $webhookToken): void
+{
+    $baseUrl = rtrim(trim($baseUrl), '/');
+    if (!preg_match('#^https://api(-sandbox)?\.asaas\.com/v3$#', $baseUrl)) {
+        throw new ValidacaoException('Escolha o ambiente sandbox ou produção do Asaas.');
+    }
+    $atual = ler_config_asaas();
+    $apiKey = trim($apiKey);
+    if ($apiKey === '') {
+        $apiKey = $atual['api_key'];
+    }
+    if ($apiKey === '' || !str_starts_with($apiKey, '$aact_')) {
+        throw new ValidacaoException('Informe a chave da API do Asaas (começa com $aact_).');
+    }
+    $webhookToken = trim($webhookToken);
+    if ($webhookToken === '') {
+        throw new ValidacaoException('Informe o token do webhook.');
+    }
+    if (strlen($webhookToken) < 32) {
+        throw new ValidacaoException('O token do webhook precisa ter pelo menos 32 caracteres. Gere um valor aleatório forte.');
+    }
+    if (in_array(mb_strtolower($webhookToken), ['troque-este-token', 'token', 'webhook', '123456'], true)) {
+        throw new ValidacaoException('Escolha um token de webhook aleatório e forte.');
+    }
+    $dados = [
+        'api_key' => $apiKey,
+        'base_url' => $baseUrl,
+        'webhook_token' => $webhookToken,
+    ];
+    $php = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($dados, true) . ";\n";
+    if (@file_put_contents(arquivo_config_asaas(), $php, LOCK_EX) === false) {
+        throw new ValidacaoException('Não foi possível gravar config/asaas.php. Verifique as permissões da pasta config.');
+    }
+}
+
 function asaas_config(): array
 {
-    $config = require dirname(__DIR__) . '/config/asaas.php';
-    if (!is_array($config) || !is_string($config['api_key'] ?? null) || !str_starts_with($config['api_key'], '$aact_')) {
+    $config = ler_config_asaas();
+    if ($config['api_key'] === '' || !str_starts_with($config['api_key'], '$aact_')) {
         throw new ValidacaoException('A chave do Asaas não está configurada.');
     }
     return $config;
@@ -285,9 +364,10 @@ function cobrar_no_asaas(int $usuarioId, mixed $ate): string
     $pagamentoId = 0;
     try {
         cancelar_pagamentos_pendentes($usuarioId);
+        $referencia = 'pg_' . bin2hex(random_bytes(16));
         exec_sql(
-            "INSERT INTO pagamentos (usuario_id, valor_centavos, situacao) VALUES (?, ?, 'pendente')",
-            [$usuarioId, (int) $preparo['total']]
+            "INSERT INTO pagamentos (usuario_id, valor_centavos, situacao, referencia) VALUES (?, ?, 'pendente', ?)",
+            [$usuarioId, (int) $preparo['total'], $referencia]
         );
         $pagamentoId = (int) db()->lastInsertId();
         foreach ($cobrancas as $cobrancaId) {
@@ -301,7 +381,7 @@ function cobrar_no_asaas(int $usuarioId, mixed $ate): string
             'billingTypes' => ['PIX', 'CREDIT_CARD'],
             'chargeTypes' => ['DETACHED'],
             'minutesToExpire' => 1440,
-            'externalReference' => (string) $pagamentoId,
+            'externalReference' => $referencia,
             'items' => [[
                 'name' => 'Mensalidade',
                 'description' => $descricao,
@@ -387,6 +467,19 @@ function data_pagamento_asaas(array $remoto): string
     return hoje();
 }
 
+function localizar_pagamento_por_referencia(string $referencia): int
+{
+    $referencia = trim($referencia);
+    if ($referencia === '') {
+        return 0;
+    }
+    if (ctype_digit($referencia)) {
+        return (int) $referencia;
+    }
+    $salvo = q1('SELECT id FROM pagamentos WHERE referencia = ?', [$referencia]);
+    return $salvo === null ? 0 : (int) $salvo['id'];
+}
+
 function confirmar_pagamento_local(int $pagamentoId, string $pagoEm): void
 {
     $pagamento = q1('SELECT id, situacao FROM pagamentos WHERE id = ?', [$pagamentoId]);
@@ -437,7 +530,7 @@ function sincronizar_pagamentos_pendentes(int $usuarioId): void
         try {
             $remoto = asaas_request('GET', $consulta);
         } catch (ValidacaoException $e) {
-            error_log($e->getMessage());
+            registrar_log($e->getMessage(), 'asaas');
             continue;
         }
         $status = (string) ($remoto['status'] ?? '');
@@ -490,9 +583,15 @@ function processar_webhook_asaas(string $corpo): void
     }
     $checkout = is_array($dados['checkout'] ?? null) ? $dados['checkout'] : [];
     $pagamento = is_array($dados['payment'] ?? null) ? $dados['payment'] : [];
-    $localId = (int) ($pagamento['externalReference'] ?? $checkout['externalReference'] ?? 0);
+    $localId = localizar_pagamento_por_referencia(
+        (string) ($pagamento['externalReference'] ?? $checkout['externalReference'] ?? '')
+    );
     if ($localId === 0 && isset($checkout['id'])) {
         $salvo = q1('SELECT id FROM pagamentos WHERE asaas_id = ?', [(string) $checkout['id']]);
+        $localId = $salvo === null ? 0 : (int) $salvo['id'];
+    }
+    if ($localId === 0 && isset($pagamento['id'])) {
+        $salvo = q1('SELECT id FROM pagamentos WHERE asaas_id = ?', [(string) $pagamento['id']]);
         $localId = $salvo === null ? 0 : (int) $salvo['id'];
     }
     if (($evento === 'CHECKOUT_PAID' || $evento === 'PAYMENT_CONFIRMED' || $evento === 'PAYMENT_RECEIVED') && $localId > 0) {

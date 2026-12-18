@@ -12,9 +12,23 @@ CREATE TABLE usuarios (
   senha_hash VARCHAR(255) NOT NULL,
   papel ENUM('equipe', 'responsavel', 'professor', 'aluno') NOT NULL,
   ativo TINYINT(1) NOT NULL DEFAULT 1,
+  dois_fatores TINYINT(1) NOT NULL DEFAULT 0,
+  sessao_versao INT UNSIGNED NOT NULL DEFAULT 1,
   criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_usuarios_email (email)
+) ENGINE=InnoDB;
+
+CREATE TABLE recuperacao_senha (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expira_em DATETIME NOT NULL,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_recuperacao_token (token_hash),
+  KEY idx_recuperacao_usuario (usuario_id),
+  KEY idx_recuperacao_expira (expira_em),
+  CONSTRAINT fk_recuperacao_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE responsaveis (
@@ -192,11 +206,13 @@ CREATE TABLE pagamentos (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   usuario_id INT UNSIGNED NOT NULL,
   asaas_id VARCHAR(40) NULL,
+  referencia VARCHAR(40) NULL,
   fatura_url VARCHAR(500) NULL,
   valor_centavos INT UNSIGNED NOT NULL,
   situacao ENUM('pendente', 'pago', 'cancelado') NOT NULL DEFAULT 'pendente',
   criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_pagamentos_referencia (referencia),
   KEY idx_pagamentos_usuario (usuario_id, situacao),
   CONSTRAINT fk_pagamentos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
 ) ENGINE=InnoDB;

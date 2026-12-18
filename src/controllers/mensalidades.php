@@ -329,3 +329,40 @@ function ir_para_mes(string $competencia): never
     header('Location: ' . url('/mensalidades/mes') . '?competencia=' . rawurlencode(substr($competencia, 0, 7)));
     exit;
 }
+
+function asaas_configurar(): void
+{
+    require_papel('equipe');
+    $config = ler_config_asaas();
+    render('mensalidades/asaas', [
+        'titulo' => 'Configuração Asaas',
+        'config' => $config,
+        'configurado' => asaas_configurado(),
+        'chave_mascarada' => mascarar_chave_asaas($config['api_key']),
+        'webhook_url' => url_absoluta('/webhooks/asaas'),
+        'old' => [],
+        'erro' => null,
+    ]);
+}
+
+function asaas_salvar(): void
+{
+    require_papel('equipe');
+    $old = $_POST;
+    try {
+        salvar_config_asaas(campo_raw('api_key'), campo('base_url'), campo_raw('webhook_token'));
+        flash('ok', 'Configuração do Asaas salva.');
+        redirect('/mensalidades/asaas');
+    } catch (ValidacaoException $e) {
+        $config = ler_config_asaas();
+        render('mensalidades/asaas', [
+            'titulo' => 'Configuração Asaas',
+            'config' => $config,
+            'configurado' => asaas_configurado(),
+            'chave_mascarada' => mascarar_chave_asaas($config['api_key']),
+            'webhook_url' => url_absoluta('/webhooks/asaas'),
+            'old' => $old,
+            'erro' => $e->getMessage(),
+        ]);
+    }
+}

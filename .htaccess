@@ -1,9 +1,9 @@
-DirectoryIndex index.php
+DirectoryIndex index.php index.html
 Options -Indexes
 
 RewriteEngine On
 
-RewriteRule ^(config|src|database|views)(/|$) - [F,L]
+RewriteRule ^(config|src|database|views|log)(/|$) - [F,L]
 
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

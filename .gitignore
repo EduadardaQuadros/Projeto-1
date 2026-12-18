@@ -1,1 +1,7 @@
 config/asaas.php
+config/database.php
+config/mail.php
+config/app.php
+/log/*
+!/log/.gitignore
+!/log/.htaccess

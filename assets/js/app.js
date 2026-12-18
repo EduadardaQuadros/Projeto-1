@@ -1,4 +1,75 @@
 (function () {
+    var aplicarBootstrapForms = function () {
+        Array.prototype.forEach.call(document.querySelectorAll('.form label:not(.check):not(.pagar-ate)'), function (label) {
+            label.classList.add('form-label');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"])'), function (campo) {
+            campo.classList.add('form-control');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.form select'), function (campo) {
+            campo.classList.add('form-select');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.form textarea'), function (campo) {
+            campo.classList.add('form-control');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.form button.btn:not(.btn-secundario):not(.btn-perigo):not(.btn-outline-light):not(.btn-light)'), function (botao) {
+            botao.classList.add('btn-primary');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.check input[type="checkbox"]'), function (campo) {
+            campo.classList.add('form-check-input');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.aviso:not(.alert)'), function (aviso) {
+            aviso.classList.add('alert');
+            if (aviso.classList.contains('aviso-ok')) {
+                aviso.classList.add('alert-success');
+            } else {
+                aviso.classList.add('alert-warning');
+            }
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.flash:not(.alert)'), function (flash) {
+            flash.classList.add('alert');
+            flash.classList.add(flash.classList.contains('flash-ok') ? 'alert-success' : 'alert-danger');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.bloco:not(.card)'), function (bloco) {
+            bloco.classList.add('card', 'border-0');
+        });
+    };
+    aplicarBootstrapForms();
+    var marcarObrigatorios = function () {
+        Array.prototype.forEach.call(document.querySelectorAll('label.obrigatorio'), function (label) {
+            label.classList.remove('obrigatorio');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.legenda-obrigatorio'), function (legenda) {
+            legenda.remove();
+        });
+        var formularios = [];
+        Array.prototype.forEach.call(document.querySelectorAll('label[for]'), function (label) {
+            if (label.classList.contains('check')) {
+                return;
+            }
+            var campo = document.getElementById(label.htmlFor);
+            if (!campo || campo.disabled || campo.type === 'hidden' || !campo.required) {
+                return;
+            }
+            label.classList.add('obrigatorio');
+            var form = campo.closest('form');
+            if (form && formularios.indexOf(form) === -1) {
+                formularios.push(form);
+            }
+        });
+        Array.prototype.forEach.call(formularios, function (form) {
+            var legenda = document.createElement('p');
+            legenda.className = 'legenda-obrigatorio';
+            legenda.innerHTML = 'Campos com <span>*</span> são obrigatórios.';
+            var primeiro = form.querySelector('label, input:not([type="hidden"]), select, textarea, button, .aviso, h2');
+            if (primeiro) {
+                form.insertBefore(legenda, primeiro);
+            } else {
+                form.prepend(legenda);
+            }
+        });
+    };
+    marcarObrigatorios();
     var campo = document.querySelector('#data_nascimento');
     var aviso = document.querySelector('#aviso-menor');
     var blocoResponsavel = document.querySelector('#bloco-responsavel');
