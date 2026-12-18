@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#12355b">
-    <title><?= e($titulo) ?> · Escola de Vôlei</title>
+    <title><?= e($titulo) ?> · <?= e(nome_app()) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
     <link rel="stylesheet" href="<?= e(url('/assets/css/app.css')) ?>?v=<?= (int) @filemtime(__DIR__ . '/../assets/css/app.css') ?>">
 </head>
@@ -21,7 +21,7 @@
 <?php else: ?>
     <nav class="navbar navbar-expand-lg navbar-dark topo sticky-top">
         <div class="container-fluid px-3">
-            <a class="navbar-brand fw-bold marca-topo" href="<?= e(url('/')) ?>">Escola de Vôlei</a>
+            <a class="navbar-brand fw-bold marca-topo" href="<?= e(url('/')) ?>"><?= e(nome_app()) ?></a>
             <?php if (!empty($usuario)): ?>
                 <div class="d-flex align-items-center gap-2 ms-auto topo-acoes">
                     <div class="quem text-end d-none d-sm-block">

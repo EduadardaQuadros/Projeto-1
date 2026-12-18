@@ -1,3 +1,4 @@
+.env
 config/asaas.php
 config/database.php
 config/mail.php

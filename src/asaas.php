@@ -92,6 +92,11 @@ function salvar_config_asaas(string $apiKey, string $baseUrl, string $webhookTok
 function asaas_config(): array
 {
     $config = ler_config_asaas();
+    if ($config['api_key'] === '') {
+        $config['api_key'] = env('ASAAS_API_KEY', '');
+        $config['base_url'] = env('ASAAS_BASE_URL', $config['base_url']);
+        $config['webhook_token'] = env('ASAAS_WEBHOOK_TOKEN', $config['webhook_token']);
+    }
     if ($config['api_key'] === '' || !str_starts_with($config['api_key'], '$aact_')) {
         throw new ValidacaoException('A chave do Asaas não está configurada.');
     }
